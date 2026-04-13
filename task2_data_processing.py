@@ -1,59 +1,45 @@
-# Task 2: Clean Data & Save as CSV
-# TrendPulse Project
-# This script loads JSON, cleans it, and saves CSV using Pandas
+# Task 2: Clean JSON and convert to CSV
 
 import pandas as pd
 import os
 
-DATA_FOLDER = "data"
-
 def main():
 
-    # STEP 1: Load JSON
-    files = [f for f in os.listdir(DATA_FOLDER) if f.endswith(".json")]
-
-    if not files:
-        print("No JSON file found")
-        return
-
+    files = [f for f in os.listdir("data") if f.endswith(".json")]
     files.sort(reverse=True)
-    file_path = os.path.join(DATA_FOLDER, files[0])
 
-    df = pd.read_json(file_path)
+    path = "data/" + files[0]
 
-    print(f"Loaded {len(df)} stories from {file_path}")
+    df = pd.read_json(path)
+    print("Loaded", len(df), "stories from", path)
 
-    # STEP 2: Clean Data
+    # remove duplicates
+    df = df.drop_duplicates("post_id")
+    print("After removing duplicates:", len(df))
 
-    # Remove duplicates
-    df = df.drop_duplicates(subset="post_id")
-    print(f"After removing duplicates: {len(df)}")
+    # remove nulls
+    df = df.dropna(subset=["post_id","title","score"])
+    print("After removing nulls:", len(df))
 
-    # Remove missing values
-    df = df.dropna(subset=["post_id", "title", "score"])
-    print(f"After removing nulls: {len(df)}")
-
-    # Fix types
+    # fix types
     df["score"] = df["score"].astype(int)
     df["num_comments"] = df["num_comments"].fillna(0).astype(int)
 
-    # Remove low quality
+    # remove low score
     df = df[df["score"] >= 5]
-    print(f"After removing low scores: {len(df)}")
+    print("After removing low scores:", len(df))
 
-    # Clean title
+    # clean title
     df["title"] = df["title"].str.strip()
 
-    # STEP 3: Save CSV
-    output = os.path.join(DATA_FOLDER, "trends_clean.csv")
-    df.to_csv(output, index=False)
+    # save csv
+    out = "data/trends_clean.csv"
+    df.to_csv(out, index=False)
 
-    print(f"\nSaved {len(df)} rows to {output}")
+    print("\nSaved", len(df), "rows to", out)
 
-    # Summary
     print("\nStories per category:")
     print(df["category"].value_counts())
-
 
 if __name__ == "__main__":
     main()
