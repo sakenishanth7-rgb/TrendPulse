@@ -1,70 +1,77 @@
-# Task 4: Data Visualization using Matplotlib
-# TrendPulse Project
-# This script visualizes insights from the CSV data
+# Task 4: Visualization using matplotlib
 
 import pandas as pd
 import matplotlib.pyplot as plt
 import os
 
-DATA_FOLDER = "data"
-
-def get_latest_csv_file():
-    """Find latest CSV file"""
-    files = [f for f in os.listdir(DATA_FOLDER) if f.endswith(".csv")]
-    if not files:
-        print("No CSV files found.")
-        return None
-    files.sort(reverse=True)
-    return os.path.join(DATA_FOLDER, files[0])
-
+def short(t):
+    return t[:50] + "..." if len(t) > 50 else t
 
 def main():
-    print("Loading CSV data...")
 
-    csv_file = get_latest_csv_file()
-    if not csv_file:
-        return
+    df = pd.read_csv("data/trends_analysed.csv")
 
-    try:
-        df = pd.read_csv(csv_file)
-    except Exception as e:
-        print("Error reading CSV:", e)
-        return
+    if not os.path.exists("outputs"):
+        os.makedirs("outputs")
 
-    # 1. Bar Chart - Average Score per Category
-    avg_score = df.groupby("category")["score"].mean()
+    # chart 1
+    top = df.sort_values("score", ascending=False).head(10)
+
+    titles = [short(x) for x in top["title"]]
 
     plt.figure()
-    avg_score.plot(kind="bar")
-    plt.title("Average Score per Category")
+    plt.barh(titles, top["score"])
+    plt.title("Top 10 Stories")
+    plt.xlabel("Score")
+    plt.ylabel("Title")
+    plt.gca().invert_yaxis()
+    plt.savefig("outputs/chart1_top_stories.png")
+    plt.show()
+
+    # chart 2
+    counts = df["category"].value_counts()
+
+    plt.figure()
+    plt.bar(counts.index, counts.values)
+    plt.title("Stories per Category")
     plt.xlabel("Category")
-    plt.ylabel("Average Score")
-    plt.xticks(rotation=45)
-    plt.tight_layout()
+    plt.ylabel("Count")
+    plt.savefig("outputs/chart2_categories.png")
     plt.show()
 
-    # 2. Pie Chart - Category Distribution
-    category_count = df["category"].value_counts()
+    # chart 3
+    pop = df[df["is_popular"] == True]
+    notp = df[df["is_popular"] == False]
 
     plt.figure()
-    category_count.plot(kind="pie", autopct='%1.1f%%')
-    plt.title("Category Distribution")
-    plt.ylabel("")
-    plt.tight_layout()
+    plt.scatter(pop["score"], pop["num_comments"], label="Popular")
+    plt.scatter(notp["score"], notp["num_comments"], label="Not Popular")
+    plt.title("Score vs Comments")
+    plt.xlabel("Score")
+    plt.ylabel("Comments")
+    plt.legend()
+    plt.savefig("outputs/chart3_scatter.png")
     plt.show()
 
-    # 3. Line Chart - Top 10 Scores
-    top_scores = df.sort_values(by="score", ascending=False).head(10)
+    # dashboard
+    fig, ax = plt.subplots(1,3, figsize=(15,5))
 
-    plt.figure()
-    plt.plot(top_scores["score"].values)
-    plt.title("Top 10 Story Scores")
-    plt.xlabel("Rank")
-    plt.ylabel("Score")
-    plt.tight_layout()
+    ax[0].barh(titles, top["score"])
+    ax[0].invert_yaxis()
+    ax[0].set_title("Top")
+
+    ax[1].bar(counts.index, counts.values)
+    ax[1].set_title("Categories")
+
+    ax[2].scatter(pop["score"], pop["num_comments"])
+    ax[2].scatter(notp["score"], notp["num_comments"])
+    ax[2].set_title("Scatter")
+
+    plt.suptitle("TrendPulse Dashboard")
+    plt.savefig("outputs/dashboard.png")
     plt.show()
 
+    print("Charts saved in outputs/")
 
-# Run script
 if __name__ == "__main__":
     main()
