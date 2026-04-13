@@ -1,66 +1,51 @@
-# Task 3: Data Analysis using Pandas & NumPy
-# TrendPulse Project
-# This script analyzes CSV data and prints useful insights
+# Task 3: Analysis using Pandas and NumPy
 
 import pandas as pd
 import numpy as np
-import os
-
-DATA_FOLDER = "data"
-
-def get_latest_csv_file():
-    """Find the latest CSV file in data folder"""
-    files = [f for f in os.listdir(DATA_FOLDER) if f.endswith(".csv")]
-    if not files:
-        print("No CSV files found.")
-        return None
-    files.sort(reverse=True)
-    return os.path.join(DATA_FOLDER, files[0])
-
 
 def main():
-    print("Loading CSV data...")
 
-    csv_file = get_latest_csv_file()
-    if not csv_file:
-        return
+    df = pd.read_csv("data/trends_clean.csv")
 
-    try:
-        df = pd.read_csv(csv_file)
-    except Exception as e:
-        print("Error reading CSV:", e)
-        return
+    print("Loaded data:", df.shape)
 
-    print(f"Total records: {len(df)}")
+    print("\nFirst 5 rows:")
+    print(df.head())
 
-    # 1. Average score per category
-    print("\nAverage Score per Category:")
-    avg_score = df.groupby("category")["score"].mean()
-    print(avg_score)
+    avg_score = df["score"].mean()
+    avg_comments = df["num_comments"].mean()
 
-    # 2. Most active author (who posted most stories)
-    print("\nMost Active Author:")
-    author_counts = df["author"].value_counts()
-    print(author_counts.head(1))
+    print("\nAverage score:", avg_score)
+    print("Average comments:", avg_comments)
 
-    # 3. Category with highest total comments
-    print("\nCategory with Highest Total Comments:")
-    comments_sum = df.groupby("category")["num_comments"].sum()
-    print(comments_sum.sort_values(ascending=False).head(1))
+    print("\n--- NumPy Stats ---")
 
-    # 4. Top 5 stories by score
-    print("\nTop 5 Stories by Score:")
-    top_stories = df.sort_values(by="score", ascending=False).head(5)
-    print(top_stories[["title", "score", "category"]])
-
-    # 5. NumPy usage example (basic stats)
-    print("\nScore Statistics (NumPy):")
     scores = df["score"].to_numpy()
+
     print("Mean:", np.mean(scores))
+    print("Median:", np.median(scores))
+    print("Std:", np.std(scores))
     print("Max:", np.max(scores))
     print("Min:", np.min(scores))
 
+    # most category
+    cat = df["category"].value_counts().idxmax()
+    count = df["category"].value_counts().max()
+    print("\nMost stories in:", cat, "(", count, ")")
 
-# Run script
+    # most comments
+    idx = np.argmax(df["num_comments"].to_numpy())
+    row = df.iloc[idx]
+
+    print("\nMost commented story:", row["title"], "-", row["num_comments"])
+
+    # new columns
+    df["engagement"] = df["num_comments"] / (df["score"] + 1)
+    df["is_popular"] = df["score"] > avg_score
+
+    df.to_csv("data/trends_analysed.csv", index=False)
+
+    print("\nSaved to data/trends_analysed.csv")
+
 if __name__ == "__main__":
     main()
