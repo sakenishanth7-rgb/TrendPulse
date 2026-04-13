@@ -1,7 +1,6 @@
 # Task 1: Fetch Data from HackerNews API
 # TrendPulse Project
 # This script collects trending stories, categorizes them, and saves to JSON
-
 import requests
 import time
 import json
