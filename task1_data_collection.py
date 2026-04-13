@@ -1,104 +1,93 @@
-# Task 1: Fetch Data from HackerNews API
-# TrendPulse Project
-# This script collects trending stories, categorizes them, and saves to JSON
+# Task 1: Fetch data from HackerNews API
 
 import requests
-import time
 import json
+import time
 import os
 from datetime import datetime
 
-# API URLs
-TOP_URL = "https://hacker-news.firebaseio.com/v0/topstories.json"
-ITEM_URL = "https://hacker-news.firebaseio.com/v0/item/{}.json"
+# API links
+top_url = "https://hacker-news.firebaseio.com/v0/topstories.json"
+item_url = "https://hacker-news.firebaseio.com/v0/item/{}.json"
 
-# Header
 headers = {"User-Agent": "TrendPulse/1.0"}
 
-# Categories with keywords
+# keywords for categories
 categories = {
-    "technology": ["ai", "software", "tech", "code", "computer", "data", "cloud", "api", "gpu", "llm"],
-    "worldnews": ["war", "government", "country", "president", "election", "climate", "attack", "global"],
-    "sports": ["nfl", "nba", "fifa", "sport", "game", "team", "player", "league", "championship"],
-    "science": ["research", "study", "space", "physics", "biology", "discovery", "nasa", "genome"],
-    "entertainment": ["movie", "film", "music", "netflix", "game", "book", "show", "award", "streaming"]
+    "technology": ["ai","software","tech","code","computer","data","cloud","api","gpu","llm"],
+    "worldnews": ["war","government","country","president","election","climate","attack","global"],
+    "sports": ["nfl","nba","fifa","sport","game","team","player","league","championship"],
+    "science": ["research","study","space","physics","biology","discovery","nasa","genome"],
+    "entertainment": ["movie","film","music","netflix","game","book","show","award","streaming"]
 }
 
-# Function to find category
-def get_category(title):
+# function to check category
+def find_category(title):
     title = title.lower()
-    for cat, words in categories.items():
-        for word in words:
+    for c in categories:
+        for word in categories[c]:
             if word in title:
-                return cat
+                return c
     return None
 
-
 def main():
-    all_data = []
+    collected = []
     count = {c: 0 for c in categories}
 
-    print("Fetching top stories...")
-
+    # get top 500 ids
     try:
-        response = requests.get(TOP_URL, headers=headers)
-        ids = response.json()[:500]
-    except Exception as e:
-        print("Error fetching top stories:", e)
+        r = requests.get(top_url, headers=headers)
+        ids = r.json()[:500]
+    except:
+        print("Error fetching ids")
         return
 
-    # Loop category-wise
+    # loop category wise
     for cat in categories:
-        print(f"\nProcessing category: {cat}")
+        print("Processing:", cat)
 
-        for story_id in ids:
+        for sid in ids:
             if count[cat] >= 25:
                 break
 
             try:
-                res = requests.get(ITEM_URL.format(story_id), headers=headers)
-                story = res.json()
+                r = requests.get(item_url.format(sid), headers=headers)
+                data = r.json()
 
-                if not story or "title" not in story:
+                if not data or "title" not in data:
                     continue
 
-                title = story["title"]
-                category = get_category(title)
-
-                if category == cat:
-                    data = {
-                        "post_id": story.get("id"),
+                title = data["title"]
+                if find_category(title) == cat:
+                    record = {
+                        "post_id": data.get("id"),
                         "title": title,
                         "category": cat,
-                        "score": story.get("score", 0),
-                        "num_comments": story.get("descendants", 0),
-                        "author": story.get("by", "unknown"),
+                        "score": data.get("score", 0),
+                        "num_comments": data.get("descendants", 0),
+                        "author": data.get("by", "unknown"),
                         "collected_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                     }
 
-                    all_data.append(data)
+                    collected.append(record)
                     count[cat] += 1
 
-            except Exception as e:
-                print(f"Error fetching story {story_id}: {e}")
-                continue
+            except:
+                print("Error with id:", sid)
 
-        # Sleep after each category
         time.sleep(2)
 
-    # Create folder
+    # save file
     if not os.path.exists("data"):
         os.makedirs("data")
 
-    filename = f"data/trends_{datetime.now().strftime('%Y%m%d')}.json"
+    name = "data/trends_" + datetime.now().strftime("%Y%m%d") + ".json"
 
-    # Save JSON
-    with open(filename, "w", encoding="utf-8") as f:
-        json.dump(all_data, f, indent=4)
+    with open(name, "w") as f:
+        json.dump(collected, f, indent=4)
 
-    print(f"\nCollected {len(all_data)} stories.")
-    print(f"Saved to {filename}")
-
+    print("Collected", len(collected), "stories")
+    print("Saved to", name)
 
 if __name__ == "__main__":
     main()
